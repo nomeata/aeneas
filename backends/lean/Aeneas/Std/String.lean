@@ -27,8 +27,12 @@ theorem ByteArray.length_toList (bs : ByteArray) :
   simp
 
 /-- Convert a Lean `String` literal to a Rust `str`. -/
+/- con-ron patch (task #162): the default of the pinned 557eff83, `decide +native`.
+   `decide +kernel` makes the kernel UTF-8-encode the literal, which hits deep
+   recursion on con-ron's 600 KB `PINS_TEXT`, and no simproc evaluates
+   `utf8ByteSize`. -/
 @[expose]
-def toStr (s : String) (h : s.toByteArray.size ≤ U32.max := by rw [U32.max_eq]; decide +kernel) : Str :=
+def toStr (s : String) (h : s.toByteArray.size ≤ U32.max := by decide +native) : Str :=
   .from (s.toByteArray.toList.map
     (fun x => ⟨ x.toNat, by cases x; simp only [UInt8.toNat_ofBitVec, UScalarTy.U8_numBits_eq, Nat.reducePow]; omega  ⟩))
     (by
